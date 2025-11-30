@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Kuis Tarik Tambang Dua Keyboard</title>
+<style>
+    body { font-family: Arial; background: #f1f1f1; text-align: center; padding: 20px; }
+
+    #rope {
+        width: 600px; height: 20px; background: brown;
+        margin: 20px auto; position: relative;
+    }
+    #knot {
+        width: 30px; height: 30px; background: yellow; 
+        border-radius: 50%; position: absolute;
+        top: -5px; left: 285px; transition: left .3s;
+    }
+
+    .area {
+        width: 45%; display: inline-block; vertical-align: top;
+        padding: 10px;
+    }
+    .title {
+        font-size: 22px; font-weight: bold; margin-bottom: 10px;
+    }
+    .soal { font-size: 20px; margin-bottom: 10px; }
+    .jawaban {
+        width: 80%; padding: 10px; font-size: 18px;
+        border-radius: 8px; margin-bottom: 10px;
+        border: 2px solid #444;
+    }
+    .info { height: 25px; margin-top: 5px; font-size: 18px; font-weight: bold; }
+
+    .keyboard {
+        margin-top: 10px;
+    }
+    .key {
+        display: inline-block;
+        margin: 4px; padding: 10px 14px;
+        background: #fff; border: 1px solid #333;
+        border-radius: 6px; cursor: pointer;
+        font-size: 18px; user-select: none;
+    }
+    .key:active { background: #ddd; }
+
+    /* winner overlay */
+    .winner-overlay {
+        position: fixed;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(0,0,0,0.6);
+        display:flex; align-items:center; justify-content:center;
+        z-index: 9999;
+    }
+    .winner-box {
+        background: #fff; padding: 30px; border-radius: 12px; text-align:center;
+        box-shadow: 0 6px 18px rgba(0,0,0,0.3); max-width: 90%; width: 520px;
+    }
+    .winner-box h2 { font-size: 36px; margin: 0 0 10px 0; }
+    .winner-box button { padding: 10px 20px; font-size: 18px; margin-top: 16px; cursor: pointer; border-radius: 8px; }
+</style>
+</head>
+<body>
+
+<h1>Kuis Tarik Tambang PAI </h1>
+
+<div id="rope">
+    <div id="knot"></div>
+</div>
+
+<div class="area">
+    <div class="title">🟦 Siswa Kiri</div>
+    <div class="soal" id="soalKiri"></div>
+    <input class="jawaban" id="jawabKiri" readonly>
+    <div class="info" id="infoKiri"></div>
+    <div class="keyboard" id="kbKiri"></div>
+</div>
+
+<div class="area">
+    <div class="title">🟥 Siswa Kanan</div>
+    <div class="soal" id="soalKanan"></div>
+    <input class="jawaban" id="jawabKanan" readonly>
+    <div class="info" id="infoKanan"></div>
+    <div class="keyboard" id="kbKanan"></div>
+</div>
+
+<!-- Winner overlay will be injected here -->
+<div id="winnerContainer"></div>
+
+<script>
+// ===========================
+// BANK SOAL
+// ===========================
+let bank = [
+    {t:"Pada masa pra-Islam, kebiasaan masyarakat Arab adalah menyembah...", j:"berhala"},
+    {t:"Nabi Muhammad saw lahir pada 571 masehi/tahun...", j:"gajah"},
+    {t:"Nama ibu Nabi Muhammad saw adalah…", j:"siti aminah"},
+    {t:"Nama ayah Nabi Muhammad saw adalah…", j:"abdullah"},
+    {t:"Nama kakek Nabi Muhammad saw adalah…", j:"abdul muthalib"},
+    {t:"Nama paman Nabi Muhammad saw adalah…", j:"abu thalib"},
+    {t:"Ketika kecil, Nabi Muhammad saw diasuh oleh seorang wanita yang bernama…", j:"halimah sadiah"},
+    {t:"Nabi Muhammad saw lahir di kota... ", j:"mekah"}
+    
+];
+
+// ===========================
+// POSISI TALI
+// ===========================
+let knot = document.getElementById("knot");
+let posisi = 285;
+let langkah = 25;
+let gameOver = false; // menandakan permainan selesai
+
+// fungsi acak sederhana (bisa ganti ke acak tanpa ulang jika perlu)
+function acak() { return bank[Math.floor(Math.random()*bank.length)]; }
+
+let soalKiri, soalKanan;
+
+// set soal baru untuk masing-masing siswa
+function soalBaruKiri(){
+    soalKiri = acak();
+    document.getElementById("soalKiri").innerText = soalKiri.t;
+    document.getElementById("jawabKiri").value = "";
+    document.getElementById("infoKiri").innerText = "";
+}
+
+function soalBaruKanan(){
+    soalKanan = acak();
+    document.getElementById("soalKanan").innerText = soalKanan.t;
+    document.getElementById("jawabKanan").value = "";
+    document.getElementById("infoKanan").innerText = "";
+}
+
+// CEK JAWABAN
+function cekKiri(){
+    if (gameOver) return;
+    let j = document.getElementById("jawabKiri").value.toLowerCase().trim();
+    if (j === soalKiri.j){
+    posisi -= langkah; // bergerak jika benar
+    document.getElementById("infoKiri").innerText = "BENAR!";
+} else {
+    document.getElementById("infoKiri").innerText = "SALAH!"; 
+    // tidak bergerak kalau salah
+}    
+    updateTali();
+    if (!gameOver) setTimeout(soalBaruKiri, 700);
+}
+
+function cekKanan(){
+    if (gameOver) return;
+    let j = document.getElementById("jawabKanan").value.toLowerCase().trim();
+if (j === soalKanan.j){
+    posisi += langkah; // bergerak jika benar
+    document.getElementById("infoKanan").innerText = "BENAR!";
+} else {
+    document.getElementById("infoKanan").innerText = "SALAH!";
+    // tidak bergerak kalau salah
+}    
+    updateTali();
+    if (!gameOver) setTimeout(soalBaruKanan, 700);
+}
+
+function updateTali(){
+    if (posisi < 0) posisi = 0;
+    if (posisi > 570) posisi = 570;
+    knot.style.left = posisi + "px";
+
+    // CEK MENANG: posisi 0 = kiri, 570 = kanan
+    if (!gameOver && posisi === 0) {
+        gameOver = true;
+        tampilMenang("🟦 SISWA KIRI MENANG!");
+    }
+    if (!gameOver && posisi === 570) {
+        gameOver = true;
+        tampilMenang("🟥 SISWA KANAN MENANG!");
+    }
+}
+
+// ===========================
+// KEYBOARD AKSARA (A–Z + SPASI + HAPUS + ENTER)
+// ===========================
+let huruf = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+
+function buatKeyboard(id, sisi){
+    let kb = document.getElementById(id);
+    kb.innerHTML = ""; // bersihkan dulu
+
+    huruf.forEach(h=>{
+        let t = document.createElement("div");
+        t.className = "key";
+        t.innerText = h;
+        t.onclick = ()=> tekanHuruf(h.toLowerCase(), sisi);
+        kb.appendChild(t);
+    });
+
+    // tombol SPASI
+    let sp = document.createElement("div");
+    sp.className = "key";
+    sp.innerText = "SPASI";
+    sp.onclick = ()=> tekanHuruf(" ", sisi);
+    kb.appendChild(sp);
+
+    // tombol HAPUS
+    let hp = document.createElement("div");
+    hp.className = "key";
+    hp.innerText = "HAPUS";
+    hp.onclick = ()=> hapusHuruf(sisi);
+    kb.appendChild(hp);
+
+    // tombol ENTER
+    let en = document.createElement("div");
+    en.className = "key";
+    en.innerText = "ENTER";
+    en.onclick = ()=> {
+        if(sisi==="kiri") cekKiri();
+        else cekKanan();
+    };
+    kb.appendChild(en);
+}
+
+function tekanHuruf(h, sisi){
+    if (gameOver) return; // kunci jika sudah selesai
+    let box = sisi==="kiri" ? document.getElementById("jawabKiri") : document.getElementById("jawabKanan");
+    box.value += h;
+}
+
+function hapusHuruf(sisi){
+    if (gameOver) return;
+    let box = sisi==="kiri" ? document.getElementById("jawabKiri") : document.getElementById("jawabKanan");
+    box.value = box.value.slice(0,-1);
+}
+
+// tampilkan overlay MENANG
+function tampilMenang(teks){
+    // matikan interaksi keyboard layar
+    document.querySelectorAll(".key").forEach(k => k.style.pointerEvents = "none");
+
+    let cont = document.getElementById("winnerContainer");
+    cont.innerHTML = "";
+
+    let ov = document.createElement("div");
+    ov.className = "winner-overlay";
+
+    let box = document.createElement("div");
+    box.className = "winner-box";
+
+    let h = document.createElement("h2");
+    h.innerText = teks;
+    box.appendChild(h);
+
+    let p = document.createElement("p");
+    p.innerText = "Selamat! Klik 'Main Lagi' untuk bermain ulang.";
+    box.appendChild(p);
+
+    let btn = document.createElement("button");
+    btn.innerText = "Main Lagi";
+    btn.onclick = ()=> location.reload();
+    box.appendChild(btn);
+
+    ov.appendChild(box);
+    cont.appendChild(ov);
+}
+
+// buat keyboard kedua sisi
+buatKeyboard("kbKiri","kiri");
+buatKeyboard("kbKanan","kanan");
+
+// mulai soal
+soalBaruKiri();
+soalBaruKanan();
+</script>
+
+<div class="creator">
+    Creator: ENJAT, S.PdI SDN 2 Pondokpanjang Cihara. Hubungi: +62 813-9817-6743
+</div>
+<style>
+.creator {
+    margin-top: 80px;      /* jarak ke atas, bisa diperbesar */
+    font-size: 15px;
+    text-align: center;
+    font-Monotype Corsiva: bold;
+    color: blue;}
+
